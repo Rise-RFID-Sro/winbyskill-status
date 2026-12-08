@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WinBySkill – Állapot / Status</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0f1a3a;--card:#16234d;--ok:#2ecc71;--deg:#f5b041;--down:#e74c3c;--tx:#eef2ff;--mut:#9fb0d9}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:1.35rem;margin:0}.lang button{background:transparent;color:var(--mut);border:1px solid #2c3d73;border-radius:8px;padding:6px 10px;font-size:.9rem;cursor:pointer}
+.lang button[aria-pressed=true]{color:var(--tx);border-color:#f2c230}
+.banner{margin:18px 0;padding:16px;border-radius:14px;font-weight:700;font-size:1.05rem}
+.ok{background:rgba(46,204,113,.15);border:1px solid var(--ok)}.degraded{background:rgba(245,176,65,.15);border:1px solid var(--deg)}.outage{background:rgba(231,76,60,.18);border:1px solid var(--down)}
+.maint{background:#22305e;border:1px solid #f2c230;border-radius:14px;padding:14px;margin:0 0 16px}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;align-items:center;background:var(--card);border-radius:12px;padding:14px 16px;margin:8px 0;gap:12px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.s-ok{background:var(--ok)}.s-slow{background:var(--deg)}.s-down{background:var(--down)}
+small,.mut{color:var(--mut)}.bars{display:flex;gap:2px;margin-top:18px;height:26px}.bars span{flex:1;border-radius:2px;min-width:2px}
+footer{margin-top:24px;font-size:.85rem;color:var(--mut)}a{color:#f2c230}
+</style></head>
+<body><main>
+<header><h1>WinBySkill — <span data-t="title"></span></h1>
+<div class="lang"><button data-l="hu">Magyar</button> <button data-l="en">English</button></div></header>
+<div id="maint" class="maint" hidden></div>
+<div id="banner" class="banner"></div>
+<ul id="list"></ul>
+<div class="bars" id="bars" aria-hidden="true"></div>
+<p class="mut" id="barsLabel"></p>
+<footer><span data-t="updated"></span> <b id="upd">–</b><br><span data-t="note"></span><br><a href="https://winbyskill.eu" data-t="back"></a></footer>
+</main>
+<script>
+const T={hu:{title:"Szolgáltatás állapota",updated:"Utolsó frissítés:",note:"Az oldal a WinBySkill szerverektől függetlenül fut, és 5 percenként frissül.",back:"Vissza a WinBySkill oldalra",
+ok:"Minden rendszer rendben működik.",degraded:"Egyes szolgáltatások lassabbak vagy részben nem érhetők el. Dolgozunk rajta.",outage:"A WinBySkill jelenleg nem érhető el. Dolgozunk a helyreállításon.",unknown:"Az állapot most nem tölthető be.",
+website:"Weboldal",api:"Szerver és API",login:"Belépés",games:"Játékok",tournaments:"Versenyek és párbajok",s_ok:"Működik",s_slow:"Lassú",s_down:"Nem elérhető",hist:"Az elmúlt 24 óra (5 percenként)",ago:"perce"},
+en:{title:"Service status",updated:"Last updated:",note:"This page runs independently of the WinBySkill servers and refreshes every 5 minutes.",back:"Back to WinBySkill",
+ok:"All systems are operational.",degraded:"Some services are slow or partly unavailable. We are working on it.",outage:"WinBySkill is currently unavailable. We are working on restoring it.",unknown:"The status cannot be loaded right now.",
+website:"Website",api:"Server and API",login:"Sign-in",games:"Games",tournaments:"Tournaments and duels",s_ok:"Operational",s_slow:"Slow",s_down:"Unavailable",hist:"Last 24 hours (every 5 minutes)",ago:"min ago"}};
+let L=(new URLSearchParams(location.search).get("lang")||localStorage.getItem("wbs_status_lang")||(navigator.language||"hu")).slice(0,2);if(!T[L])L=L==="hu"?"hu":"en";
+let S=null,M=null;
+function render(){const t=T[L];document.documentElement.lang=L;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
+document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===L));
+const m=document.getElementById("maint");if(M&&M.active&&(M[L]||M.hu)){m.hidden=false;m.textContent=M[L]||M.hu}else m.hidden=true;
+const b=document.getElementById("banner");if(!S){b.className="banner degraded";b.textContent=t.unknown;return}
+b.className="banner "+S.overall;b.textContent=t[S.overall]||t.unknown;
+document.getElementById("list").innerHTML=Object.entries(S.components).map(([k,c])=>`<li><span>${t[k]||k}</span><span><span class="dot s-${c.state}"></span>${t["s_"+c.state]}</span></li>`).join("");
+const d=new Date(S.updated_at),mins=Math.max(0,Math.round((Date.now()-d)/60000));document.getElementById("upd").textContent=d.toLocaleString(L==="hu"?"hu-HU":"en-GB",{timeZone:"Europe/Budapest"})+` (${mins} ${t.ago})`;
+const h=(S.history||[]).slice(0,288).reverse();document.getElementById("bars").innerHTML=h.map(x=>`<span class="s-${x.overall==="ok"?"ok":x.overall==="degraded"?"slow":"down"}" title="${x.t}"></span>`).join("");
+document.getElementById("barsLabel").textContent=t.hist}
+async function load(){try{S=await (await fetch("status.json?"+Date.now(),{cache:"no-store"})).json()}catch{S=null}try{M=await (await fetch("maintenance.json?"+Date.now(),{cache:"no-store"})).json()}catch{M=null}render()}
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;localStorage.setItem("wbs_status_lang",L);render()});
+load();setInterval(load,60000);
+</script></body></html>
