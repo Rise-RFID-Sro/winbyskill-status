@@ -26,27 +26,32 @@ footer{margin-top:24px;font-size:.85rem;color:var(--mut)}a{color:#f2c230}
 <ul id="list"></ul>
 <div class="bars" id="bars" aria-hidden="true"></div>
 <p class="mut" id="barsLabel"></p>
+<p class="mut" id="live"></p>
 <footer><span data-t="updated"></span> <b id="upd">–</b><br><span data-t="note"></span><br><a href="https://winbyskill.eu" data-t="back"></a></footer>
 </main>
 <script>
 const T={hu:{title:"Szolgáltatás állapota",updated:"Utolsó frissítés:",note:"Az oldal a WinBySkill szerverektől függetlenül fut, és 5 percenként frissül.",back:"Vissza a WinBySkill oldalra",
 ok:"Minden rendszer rendben működik.",degraded:"Egyes szolgáltatások lassabbak vagy részben nem érhetők el. Dolgozunk rajta.",outage:"A WinBySkill jelenleg nem érhető el. Dolgozunk a helyreállításon.",unknown:"Az állapot most nem tölthető be.",
-website:"Weboldal",api:"Szerver és API",login:"Belépés",games:"Játékok",tournaments:"Versenyek és párbajok",s_ok:"Működik",s_slow:"Lassú",s_down:"Nem elérhető",hist:"Az elmúlt 24 óra (5 percenként)",ago:"perce"},
+website:"Weboldal",api:"Szerver és API",login:"Belépés",games:"Játékok",tournaments:"Versenyek és párbajok",s_ok:"Működik",s_slow:"Lassú",s_down:"Nem elérhető",hist:"Az elmúlt 24 óra (5 percenként)",ago:"perce",live:"Élő ellenőrzés a böngésződből:",stale:"A háttérmérés késik; a fenti szerverállapot a böngésződ élő mérése."},
 en:{title:"Service status",updated:"Last updated:",note:"This page runs independently of the WinBySkill servers and refreshes every 5 minutes.",back:"Back to WinBySkill",
 ok:"All systems are operational.",degraded:"Some services are slow or partly unavailable. We are working on it.",outage:"WinBySkill is currently unavailable. We are working on restoring it.",unknown:"The status cannot be loaded right now.",
-website:"Website",api:"Server and API",login:"Sign-in",games:"Games",tournaments:"Tournaments and duels",s_ok:"Operational",s_slow:"Slow",s_down:"Unavailable",hist:"Last 24 hours (every 5 minutes)",ago:"min ago"}};
+website:"Website",api:"Server and API",login:"Sign-in",games:"Games",tournaments:"Tournaments and duels",s_ok:"Operational",s_slow:"Slow",s_down:"Unavailable",hist:"Last 24 hours (every 5 minutes)",ago:"min ago",live:"Live check from your browser:",stale:"The background check is delayed; the server status above is your browser's live check."}};
 let L=(new URLSearchParams(location.search).get("lang")||localStorage.getItem("wbs_status_lang")||(navigator.language||"hu")).slice(0,2);if(!T[L])L=L==="hu"?"hu":"en";
-let S=null,M=null;
+let S=null,M=null,LIVE=null;
+async function liveCheck(){const t0=performance.now();try{const r=await fetch("https://winbyskill.eu/api/health/public?t="+Date.now(),{cache:"no-store",mode:"cors"});LIVE={ok:r.ok,ms:Math.round(performance.now()-t0)}}catch{LIVE={ok:false,ms:Math.round(performance.now()-t0)}}}
 function render(){const t=T[L];document.documentElement.lang=L;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t[e.dataset.t]);
 document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===L));
 const m=document.getElementById("maint");if(M&&M.active&&(M[L]||M.hu)){m.hidden=false;m.textContent=M[L]||M.hu}else m.hidden=true;
-const b=document.getElementById("banner");if(!S){b.className="banner degraded";b.textContent=t.unknown;return}
+const b=document.getElementById("banner");const stale=!S||Date.now()-new Date(S.updated_at)>15*60000;
+if(LIVE){document.getElementById("live").textContent=t.live+" "+(LIVE.ok?t.s_ok+" ("+LIVE.ms+" ms)":t.s_down)+(stale?" — "+t.stale:"")}
+if(S&&LIVE&&(stale||!LIVE.ok)){const st=LIVE.ok?(LIVE.ms>4000?"slow":"ok"):"down";S={...S,components:{...S.components,api:{...S.components.api,state:st},website:{...S.components.website,state:LIVE.ok?S.components.website.state:"down"}}};const v=Object.values(S.components);S.overall=v.some(c=>c.state==="down")?(st==="down"?"outage":"degraded"):v.some(c=>c.state==="slow")?"degraded":"ok"}
+if(!S){if(LIVE){S={updated_at:new Date().toISOString(),overall:LIVE.ok?"ok":"outage",components:{api:{state:LIVE.ok?"ok":"down"}},history:[]}}else{b.className="banner degraded";b.textContent=t.unknown;return}}
 b.className="banner "+S.overall;b.textContent=t[S.overall]||t.unknown;
 document.getElementById("list").innerHTML=Object.entries(S.components).map(([k,c])=>`<li><span>${t[k]||k}</span><span><span class="dot s-${c.state}"></span>${t["s_"+c.state]}</span></li>`).join("");
 const d=new Date(S.updated_at),mins=Math.max(0,Math.round((Date.now()-d)/60000));document.getElementById("upd").textContent=d.toLocaleString(L==="hu"?"hu-HU":"en-GB",{timeZone:"Europe/Budapest"})+` (${mins} ${t.ago})`;
 const h=(S.history||[]).slice(0,288).reverse();document.getElementById("bars").innerHTML=h.map(x=>`<span class="s-${x.overall==="ok"?"ok":x.overall==="degraded"?"slow":"down"}" title="${x.t}"></span>`).join("");
 document.getElementById("barsLabel").textContent=t.hist}
-async function load(){try{S=await (await fetch("status.json?"+Date.now(),{cache:"no-store"})).json()}catch{S=null}try{M=await (await fetch("maintenance.json?"+Date.now(),{cache:"no-store"})).json()}catch{M=null}render()}
+async function load(){await liveCheck();try{S=await (await fetch("status.json?"+Date.now(),{cache:"no-store"})).json()}catch{S=null}try{M=await (await fetch("maintenance.json?"+Date.now(),{cache:"no-store"})).json()}catch{M=null}render()}
 document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{L=b.dataset.l;localStorage.setItem("wbs_status_lang",L);render()});
 load();setInterval(load,60000);
 </script></body></html>
