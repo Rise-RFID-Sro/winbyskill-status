@@ -1,34 +1,38 @@
 {
- "updated_at": "2026-12-23T21:36:53.785Z",
+ "updated_at": "2026-12-24T01:52:56.378Z",
  "overall": "ok",
  "components": {
   "website": {
    "state": "ok",
    "http": 200,
-   "ms": 866
+   "ms": 899
   },
   "api": {
    "state": "ok",
    "http": 200,
-   "ms": 390
+   "ms": 630
   },
   "login": {
    "state": "ok",
    "http": 401,
-   "ms": 236
+   "ms": 268
   },
   "games": {
    "state": "ok",
    "http": 200,
-   "ms": 362
+   "ms": 223
   },
   "tournaments": {
    "state": "ok",
    "http": 403,
-   "ms": 167
+   "ms": 608
   }
  },
  "history": [
+  {
+   "t": "2026-12-24T01:52:56.378Z",
+   "overall": "ok"
+  },
   {
    "t": "2026-12-23T21:36:53.784Z",
    "overall": "ok"
