@@ -1,34 +1,38 @@
 {
- "updated_at": "2027-01-01T18:30:11.554Z",
- "overall": "outage",
+ "updated_at": "2027-01-02T00:01:58.952Z",
+ "overall": "ok",
  "components": {
   "website": {
-   "state": "down",
-   "http": 526,
-   "ms": 448
+   "state": "ok",
+   "http": 200,
+   "ms": 825
   },
   "api": {
-   "state": "down",
-   "http": 526,
-   "ms": 333
+   "state": "ok",
+   "http": 200,
+   "ms": 222
   },
   "login": {
-   "state": "down",
-   "http": 526,
-   "ms": 449
+   "state": "ok",
+   "http": 401,
+   "ms": 271
   },
   "games": {
-   "state": "down",
-   "http": 526,
-   "ms": 213
+   "state": "ok",
+   "http": 200,
+   "ms": 199
   },
   "tournaments": {
-   "state": "down",
-   "http": 526,
-   "ms": 318
+   "state": "ok",
+   "http": 200,
+   "ms": 204
   }
  },
  "history": [
+  {
+   "t": "2027-01-02T00:01:58.952Z",
+   "overall": "ok"
+  },
   {
    "t": "2027-01-01T18:30:11.554Z",
    "overall": "outage"
